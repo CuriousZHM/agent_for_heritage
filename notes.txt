@@ -1,0 +1,21 @@
+我想要用lang graph开发一个能够从历史文化名城保护规划pdf中解析并输出保护对象名称、类型、和保护要求的multiagent 工具。我提供给你的“Lijiang-Historical-City-Planning2_full_parsed.md”是一个历史文化名城保护规划pdf扫描出来的md文件（已完成的agent 1的输出文档），以下是基本的思路：
+
+1. Multi-Agent 工具内部流程设计
+采用 LangGraph 构建一个有环图结构，以应对解析失败时的回溯和语义校对。
+
+Agent 1: 结构化解析 Agent (OCR & Layout Analyst)
+功能：不仅是读取文本，更要利用视觉模型或版面分析工具（docling）识别表格（附表）、条文标题（章/条）索引 。
+
+Agent 2: 文脉索引 Agent (Metadata Indexer)
+功能：将文件分块，记录“文件名-章-条-内容摘要-条文全文”。
+
+Agent 3: 保护对象提取 Agent (Entity Extractor)
+功能：从每个块中扫描可能有的保护对象名称和对应的类型。建立保护对象-保护对象类型的表（jsonl）
+智能记忆：它需要参考提示词中的词汇（如：历史文化街区、历史建筑等类型 ），但也要能识别规划中自创的类型（如“历史地段”、“水文化遗产”等类型 ）。
+
+Agent 4: 语义关联 Agent (Logic Mapper)
+功能：根据 Agent 3 提取的对象类型，去 Agent 2 生成的索引中查找对应的“保护要求”。建立保护对象类型-保护要求的表（jsonl）
+逻辑推理：如果条文中说“历史建筑应遵循...”，它会自动将这段话分配给类型为“历史建筑”的保护要求 。
+
+Agent 5: 溯源验证 Agent (Source Validator)
+功能：执行您的硬编码检查，确保输出的每一段文字都能在原文档中找到 Page 和 Line（通过 RAG 的 Source Tracking 实现）。
